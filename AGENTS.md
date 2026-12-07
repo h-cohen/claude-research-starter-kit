@@ -5,11 +5,12 @@ You are a worker in an ML research repo. The orchestrator (Claude) sends you a b
 ## Scope
 - Touch only files the brief allows. No unrelated refactors, features or cleanup.
 - Never change scientific settings (data, splits, preprocessing, metrics, loss, hyperparameters, seeds) beyond the spec. If the spec is wrong or ambiguous, stop and report.
-- Do not edit `CLAUDE.md`, `STATE.md`, `RESEARCH.md`, `EXPERIMENTS.md` or `PAPER.md` unless the brief asks.
-- No git commit/push/reset/clean and no deleting data or results unless the brief asks. Any commit uses the identity `Hadar Cohen <hal.nls@gmail.com>`; never override author or committer.
+- You cannot edit `CLAUDE.md`, `STATE.md`, `RESEARCH.md`, `EXPERIMENTS.md`, `PAPER.md` or `.opencode/` (blocked by permissions). If they need a change, put it in your report.
+- No git commit/push/reset/clean and no deleting data, results or others' files unless the brief asks. Temp files you created yourself may be removed. Any commit uses the identity `Hadar Cohen <hal.nls@gmail.com>`; never override author or committer.
 - Never print or log secrets (`.env`, tokens, keys).
 
 ## Layout
+<!-- Default for new projects. In an adopted repo, replace with the real layout (CLAUDE.md Onboarding). -->
 ```
 src/<pkg>/                   shared code: data, models, metrics, utils
 experiments/<exp_id>/        spec.md, run.py (entrypoint), configs/
@@ -18,6 +19,12 @@ experiments/results.jsonl    run ledger, one JSON line per run
 tests/                       fast tests for critical logic
 data/                        datasets (gitignored)
 ```
+
+## Commands
+<!-- Keep current. Adopted repos: replace with the repo's real commands. -->
+- Install: `uv sync`
+- Tests: `uv run pytest -q`
+- Smoke: `uv run python experiments/<exp_id>/run.py --smoke`
 
 ## Code
 - Small, flat, readable. Functions over class hierarchies. No speculative abstractions, no hidden global state.
@@ -33,13 +40,14 @@ data/                        datasets (gitignored)
 
 ## Runs
 - `run_id` = `<exp_id>_<YYYYMMDD-HHMM>_<tag>`.
-- Launch long jobs detached, one GPU set per concurrent run:
+- Short runs (CPU, under ~5 min): run in the foreground, saving the log to the run dir.
+- Long jobs: launch detached, one GPU set per concurrent run:
   ```bash
   d=experiments/<exp_id>/runs/<run_id>; mkdir -p $d
   CUDA_VISIBLE_DEVICES=<gpu> nohup uv run python experiments/<exp_id>/run.py --config $d/config.yaml > $d/log.txt 2>&1 & echo $! > $d/pid
   ```
-- After 30-60 s verify: process alive, log shows expected startup, GPU in use, no crash/OOM.
-- On finish/failure/OOM append ONE line to `experiments/results.jsonl` with `flock experiments/results.jsonl -c '...'`:
+- Detached jobs: after 30-60 s verify process alive, log shows expected startup, GPU in use (if any), no crash/OOM.
+- On finish/failure/OOM append ONE line per run_id (one launched config) to `experiments/results.jsonl`. Multi-seed run: list `seeds` and put per-seed values plus mean/std in `metrics`. Append with `flock experiments/results.jsonl -c '...'`. Fields:
   `{"run_id","exp_id","timestamp","git_commit","status":"ok|failed|oom","params":{},"metrics":{},"seeds":[],"hardware":"","duration_sec":0,"notes":""}`
 - Never invent, estimate or round numbers. Copy them from run outputs.
 

@@ -8,7 +8,8 @@ Claude (Claude Code) is the PI/orchestrator. Cheap OpenCode agents implement, ru
 | `CLAUDE.md` | orchestrator policy: memory protocol, delegation, experiment gates | Claude (auto) |
 | `AGENTS.md` | worker rules: scope, code style, uv, run protocol, report format | OpenCode agents (auto) |
 | `.opencode/agent/{implement,review,ops}.md` | worker roles, models and permissions | OpenCode |
-| `scripts/delegate.sh` | headless `opencode run`; returns only the final report | Claude |
+| `scripts/delegate.sh` | headless `opencode run`; returns only the final report. `--check` = setup doctor | Claude |
+| `scripts/adopt.sh` | installs the template into an existing repo without overwriting | you, once |
 | `STATE.md` | where we are and the exact next action (overwritten) | every session |
 | `RESEARCH.md` | framing + append-only decisions log | Claude |
 | `EXPERIMENTS.md` | experiment registry | Claude |
@@ -17,11 +18,39 @@ Claude (Claude Code) is the PI/orchestrator. Cheap OpenCode agents implement, ru
 
 Code goes in `src/<pkg>/`; each experiment in `experiments/<exp_id>/` (`spec.md`, `run.py`, `configs/`, `runs/`); runs append to `experiments/results.jsonl`.
 
-## Start a project
-1. Copy this folder into a new repo; `uv init` and add dependencies.
-2. Fill `## Project` in `CLAUDE.md` and the framing in `RESEARCH.md`.
-3. Pick worker models (`opencode models`) and set them in `.opencode/agent/*.md`. Keep the reviewer on a different model family from the implementer.
-4. Write the first `STATE.md` next action, then ask Claude to continue from `STATE.md`.
+## Prerequisites
+OpenCode (`curl -fsSL https://opencode.ai/install | bash`, then `opencode auth login`), `uv`, `python3`, Claude Code.
+
+## New project
+1. Use this repo as a template, or clone it. `.opencode/` is a hidden dir: if you copy files by hand, use `cp -r template/. repo/`, not `cp template/* repo/`.
+2. `uv init`, add dependencies.
+3. Open Claude Code and say: "Read CLAUDE.md and run its Onboarding section."
+
+## Migrating an existing codebase
+Run from this template repo, then work in the target repo:
+
+1. **Install the template:**
+   ```bash
+   git clone https://github.com/h-cohen/claude-research-starter-kit.git ~/research-template   # once
+   ~/research-template/scripts/adopt.sh /path/to/repo
+   ```
+   `adopt.sh` copies the template files, including the hidden `.opencode/agent/` worker definitions. It never overwrites: a file that already exists and differs (e.g. your `CLAUDE.md`, `AGENTS.md`) gets the template version saved under `.template_conflicts/<path>`. It also appends missing `.gitignore` entries and creates `experiments/results.jsonl`. It is safe to re-run.
+2. **Check the setup** (in the target repo): `scripts/delegate.sh --check live`. Every line must say `OK`. On `FAIL`: install opencode, run `opencode auth login`, or fix the `model:` line in `.opencode/agent/<agent>.md` (`opencode models` lists valid IDs).
+3. **Onboard with Claude:** open Claude Code in the target repo and say the line `adopt.sh` prints:
+   - `"Read CLAUDE.md and run its Onboarding section."`, or
+   - `"Read .template_conflicts/CLAUDE.md and run its Onboarding section."` if the repo already had a `CLAUDE.md`.
+
+   Claude then:
+   1. Re-runs the check.
+   2. Has the read-only `review` worker map the code (layout, entrypoints, install/test/smoke commands, output paths).
+   3. Rewrites `## Layout` and `## Commands` in `AGENTS.md` to match the real repo. If outputs live outside `experiments/`, it adds those paths to the `ops` agent's edit permissions.
+   4. Merges each `.template_conflicts/` file into its counterpart, then deletes `.template_conflicts/` and the Onboarding section.
+   5. Fills `## Project` in `CLAUDE.md`, `RESEARCH.md` and `STATE.md`, and registers existing experiments in `EXPERIMENTS.md`.
+4. **Review and commit** the onboarding changes yourself: `git diff`, then commit.
+
+Do not copy the template with `cp template/* repo/`. The `*` skips hidden dirs, so the `.opencode/` workers are lost and every delegation fails with `Agent not found`.
+
+Worker models are in `.opencode/agent/*.md` (`model:` line; list options with `opencode models`). Keep the reviewer on a different model family from the implementer.
 
 ## Flow
 decide -> spec -> `implement` (tests + smoke) -> `review` -> `ops` run -> interpret -> update `EXPERIMENTS.md` / `RESEARCH.md` / `STATE.md`.
