@@ -21,20 +21,21 @@ Code goes in `src/<pkg>/`; each experiment in `experiments/<exp_id>/` (`spec.md`
 ## Prerequisites
 OpenCode (`curl -fsSL https://opencode.ai/install | bash`, then `opencode auth login`), `uv`, `python3`, Claude Code.
 
+## Install the kit into a repo
+Run from inside the kit, pointing at the target repo (clean or existing):
+```bash
+cd /path/to/claude-research-starter-kit
+scripts/adopt.sh /path/to/target_repo
+```
+It copies `CLAUDE.md`, `AGENTS.md`, `STATE.md`, `RESEARCH.md`, `EXPERIMENTS.md`, `PAPER.md`, `experiments/SPEC_TEMPLATE.md`, `scripts/delegate.sh` and everything under `.opencode/`. It creates `experiments/results.jsonl` and appends the kit's `.gitignore` entries. It never copies `.git`, `README.md`, `LICENSE` or `adopt.sh` itself, and never overwrites an existing file (see below).
+
 ## New project
-1. Use this repo as a template, or clone it. `.opencode/` is a hidden dir: if you copy files by hand, use `cp -r template/. repo/`, not `cp template/* repo/`.
-2. `uv init`, add dependencies.
-3. Open Claude Code and say: "Read CLAUDE.md and run its Onboarding section."
+1. `git init` the new repo (or create it on GitHub and clone it), then run the install command above.
+2. In the new repo: `uv init`, add dependencies, run `scripts/delegate.sh --check live`.
+3. Open Claude Code there and say: "Read CLAUDE.md and run its Onboarding section."
 
 ## Migrating an existing codebase
-Run from this template repo, then work in the target repo:
-
-1. **Install the template:**
-   ```bash
-   git clone https://github.com/h-cohen/claude-research-starter-kit.git ~/research-template   # once
-   ~/research-template/scripts/adopt.sh /path/to/repo
-   ```
-   `adopt.sh` copies the template files, including the hidden `.opencode/agent/` worker definitions. It never overwrites: a file that already exists and differs (e.g. your `CLAUDE.md`, `AGENTS.md`) gets the template version saved under `.template_conflicts/<path>`. It also appends missing `.gitignore` entries and creates `experiments/results.jsonl`. It is safe to re-run.
+1. **Install the kit** with the command above. It never overwrites: a file that already exists and differs (e.g. your `CLAUDE.md`, `AGENTS.md`) gets the template version saved under `.template_conflicts/<path>`. It also appends missing `.gitignore` entries and creates `experiments/results.jsonl`. It is safe to re-run.
 2. **Check the setup** (in the target repo): `scripts/delegate.sh --check live`. Every line must say `OK`. On `FAIL`: install opencode, run `opencode auth login`, or fix the `model:` line in `.opencode/agent/<agent>.md` (`opencode models` lists valid IDs).
 3. **Onboard with Claude:** open Claude Code in the target repo and say the line `adopt.sh` prints:
    - `"Read CLAUDE.md and run its Onboarding section."`, or

@@ -1,15 +1,16 @@
 #!/usr/bin/env bash
 # Install this research template into an existing (or empty) repo. Never overwrites:
 # files that already exist and differ are put in <target>/.template_conflicts/ for Claude to merge.
-# Usage: scripts/adopt.sh /path/to/target_repo
+# Usage (from inside the kit): scripts/adopt.sh /path/to/target_repo
 set -euo pipefail
 src=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 dst=$(cd "${1:?usage: scripts/adopt.sh /path/to/target_repo}" && pwd)
 [ "$src" != "$dst" ] || { echo "ERROR: target is the template itself" >&2; exit 2; }
 
+# Kit files to install. Not copied: .git, README.md, LICENSE, scripts/adopt.sh.
 files=(CLAUDE.md AGENTS.md STATE.md RESEARCH.md EXPERIMENTS.md PAPER.md
-       experiments/SPEC_TEMPLATE.md scripts/delegate.sh
-       .opencode/agent/implement.md .opencode/agent/review.md .opencode/agent/ops.md)
+       experiments/SPEC_TEMPLATE.md scripts/delegate.sh)
+while IFS= read -r f; do files+=("$f"); done < <(cd "$src" && find .opencode -type f ! -path '*/node_modules/*' | sort)
 added=() conflicts=()
 for f in "${files[@]}"; do
   if [ ! -e "$dst/$f" ]; then
