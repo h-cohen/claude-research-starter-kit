@@ -1,7 +1,7 @@
 ---
 description: Independent, read-only review of an experiment implementation against its spec.
 mode: all
-model: opencode-go/glm-5.4
+model: opencode-go/minimax-m3.1-flash
 permission:
   edit: deny
 ---
