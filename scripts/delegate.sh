@@ -9,7 +9,7 @@
 #   scripts/delegate.sh --check live     # also sends a one-word ping to every agent (few cents)
 #
 # Full event stream: experiments/.agent_logs/<timestamp>_<agent>_<pid>.jsonl
-# Env: OPENCODE_BIN overrides the opencode binary path.
+# Env: OPENCODE_BIN overrides the opencode binary path. Local-first routing: see LOCAL_* below.
 set -uo pipefail
 root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 cd "$root"
@@ -66,11 +66,58 @@ agent=$1 brief=$2
 [ -f ".opencode/agent/$agent.md" ] || die "unknown agent '$agent'. Available: $(agents). Run: $0 --check"
 
 mkdir -p experiments/.agent_logs
-log="experiments/.agent_logs/$(date +%Y%m%d-%H%M%S)_${agent}_$$.jsonl"
-"$OC" run --agent "$agent" --format json ${extra[@]+"${extra[@]}"} "$brief" >"$log" 2>&1
-rc=$?
+stamp=$(date +%Y%m%d-%H%M%S)
 
-python3 - "$log" "$rc" "$agent" "${model_override:-$(model_of "$agent")}" <<'PY'
+# Local-first: cheap local llama.cpp model (provider 'llama' in opencode.json), cloud fallback when it
+# fails, errors, times out ("stuck") or returns no report. Auto-starts the server via LOCAL_CTL; skipped if it cannot start, if -m or -s is given,
+# or if the agent is not in LOCAL_AGENTS. Review stays on the cloud model by default (independent gate).
+# Env: LOCAL_MODEL, LOCAL_AGENTS, LOCAL_TIMEOUT (seconds), LOCAL_URL, LOCAL_OFF=1 to disable.
+LOCAL_MODEL=${LOCAL_MODEL:-llama/qwen3-8b}
+LOCAL_AGENTS=${LOCAL_AGENTS:-"implement ops"}
+LOCAL_TIMEOUT=${LOCAL_TIMEOUT:-600}
+LOCAL_URL=${LOCAL_URL:-http://127.0.0.1:8080}
+LOCAL_CTL=${LOCAL_CTL:-/data/hadar/bin/llama-ctl.sh}   # 'start' is run if the server is down; never stopped here
+local_up() {
+  curl -sf "$LOCAL_URL/health" >/dev/null 2>&1 && return 0
+  [ -x "$LOCAL_CTL" ] || return 1
+  echo "[delegate] local server down; starting via $LOCAL_CTL" >&2
+  ( flock 9; curl -sf "$LOCAL_URL/health" >/dev/null 2>&1 || "$LOCAL_CTL" start >&2 ) 9>"experiments/.agent_logs/.llama-start.lock"
+  curl -sf "$LOCAL_URL/health" >/dev/null 2>&1
+}
+has_report() {  # $1=log: true if there is assistant text and no error event
+  python3 - "$1" <<'PY'
+import json, sys
+text = err = False
+for line in open(sys.argv[1], errors="replace"):
+    try: ev = json.loads(line)
+    except ValueError: continue
+    if not isinstance(ev, dict): continue
+    if ev.get("type") == "error": err = True
+    if ev.get("type") == "text" and (ev.get("part") or {}).get("text"): text = True
+sys.exit(0 if text and not err else 1)
+PY
+}
+
+used_model=${model_override:-$(model_of "$agent")}
+log="experiments/.agent_logs/${stamp}_${agent}_$$.jsonl"
+done_local=0
+if [ -z "${LOCAL_OFF:-}" ] && [ -z "$model_override" ] && [ ${#extra[@]} -eq 0 ] \
+   && [[ " $LOCAL_AGENTS " == *" $agent "* ]] && local_up; then
+  llog="experiments/.agent_logs/${stamp}_${agent}_$$_local.jsonl"
+  timeout "$LOCAL_TIMEOUT" "$OC" run --agent "$agent" --format json --model "$LOCAL_MODEL" "$brief" >"$llog" 2>&1
+  lrc=$?
+  if [ $lrc -eq 0 ] && has_report "$llog"; then
+    log=$llog rc=0 used_model=$LOCAL_MODEL done_local=1
+  else
+    echo "[delegate] local $LOCAL_MODEL failed (exit $lrc, log $llog); falling back to $used_model" >&2
+  fi
+fi
+if [ $done_local = 0 ]; then
+  "$OC" run --agent "$agent" --format json ${extra[@]+"${extra[@]}"} "$brief" >"$log" 2>&1
+  rc=$?
+fi
+
+python3 - "$log" "$rc" "$agent" "$used_model" <<'PY'
 import json, sys
 path, rc, agent, model = sys.argv[1:5]
 session, steps, errors, other = None, [], [], []
