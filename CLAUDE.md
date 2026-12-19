@@ -19,7 +19,7 @@ Priority: scientific validity and reproducibility > task completion > cost.
 
 ## Onboarding (first session only)
 Do this if `## Project` below still has `<placeholders>` or `.template_conflicts/` exists. When done, delete this section and `.template_conflicts/` (pre-approved deletions).
-1. Run `scripts/delegate.sh --check live` (pings each worker model, costs cents). Fix every FAIL before anything else. Ask the user to run `opencode auth login` if needed.
+1. Check `git config user.name` / `git config user.email` and ask the user to set them repo-locally if they are wrong. Run `scripts/delegate.sh --check live` (pings each worker model, costs cents). Fix every FAIL before anything else. Ask the user to run `opencode auth login` if needed.
 2. Existing code: delegate a read-only map, for example `scripts/delegate.sh review "Map this repo for AGENTS.md: layout (dirs and purpose), entrypoints, how to install, test, and run one smoke experiment, where outputs/results go. <=30 lines."`
 3. From that report, rewrite the `## Layout` and `## Commands` sections of `AGENTS.md`. If outputs live outside `experiments/`, add those paths to the `ops` agent's `edit` permissions.
 4. Merge each file in `.template_conflicts/` into its counterpart (keep project content, add template rules), then delete `.template_conflicts/`.
@@ -27,6 +27,7 @@ Do this if `## Project` below still has `<placeholders>` or `.template_conflicts
 
 ## Delegation (OpenCode)
 OpenCode is a separate CLI coding agent, much cheaper than Claude. Claude does not call it through the Agent tool. It calls `scripts/delegate.sh`, which runs `opencode run --agent <name>` headless. Each worker = one file `.opencode/agent/<name>.md`: frontmatter (model, permissions) + role prompt. Workers also auto-load `AGENTS.md`. Every call starts a fresh worker context unless `-s` is used.
+Agent permissions are guardrails, not a sandbox: `edit` rules block the edit tool and `bash` rules block destructive git/`rm -rf`, but a shell command can still write any file. Check `git status` after delegations that matter.
 
 | Agent | Use for | Writes |
 |---|---|---|
@@ -48,7 +49,7 @@ scripts/delegate.sh -m <provider/model> <agent> "..." # one-off model override
 - **Brief = objective + spec path + allowed files + acceptance checks + report limit (default <=20 lines).** Workers auto-load `AGENTS.md`; do not repeat its rules in briefs.
 - Claude does not read source, diffs, tracebacks, raw logs or data files. Ask an agent for evidence and a conclusion. Exception: one short file when that is cheaper than a delegation.
 - One worker per task. Parallel only for independent deliverables (disjoint files, separate GPUs). Reviewer only at the review gate.
-- After two failed delegations on one task: narrow the scope or fix the spec. Ask the user before switching to a stronger/pricier model.
+- After two failed delegations on one task: narrow the scope or fix the spec. Ask the user before switching to a stronger/pricier model; the defaults are `-m opencode-go/deepseek-v4-pro` for `implement`/`ops` and `-m opencode-go/minimax-m4` for `review` (keeps the reviewer on a different family).
 - Paper drafting/editing: Claude subagent on a cheaper model (Agent tool, `model: sonnet`). Claude's own model: decisions and the final audit only.
 
 ## Experiment gates
@@ -64,7 +65,7 @@ Failed run: workers may retry once if scientifically equivalent (rules in `AGENT
 **Choosing the next experiment**, answer briefly: uncertainty, evidence, alternative explanations, one recommended action, why it has the highest information gain, minimum discriminating experiment, stop criterion.
 
 ## Safety / Git
-No push, merge, reset/rebase/clean or deletion without user approval. Stage explicit paths only; commit only when asked. All git actions (commits, tags, merges) run as `Hadar Cohen <hal.nls@gmail.com>`: confirm with `git config user.name` / `git config user.email` before the first commit and set them repo-locally if they differ. Never use `--author` or env vars to commit under another identity. Never print, log, commit or send secrets or personal data to external providers.
+No push, merge, reset/rebase/clean or deletion without user approval. Stage explicit paths only; commit only when asked. All git actions (commits, tags, merges) run as the identity in the repo's `git config user.name` / `user.email` (set at onboarding); confirm both before the first commit. Never use `--author` or env vars to commit under another identity. Never print, log, commit or send secrets or personal data to external providers.
 
 ## Project
 - Goal: <one line>

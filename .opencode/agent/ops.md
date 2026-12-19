@@ -6,6 +6,18 @@ permission:
   edit:
     "*": deny
     "experiments/*": allow
+  bash:
+    "*": allow
+    "git commit*": deny
+    "git push*": deny
+    "git reset*": deny
+    "git rebase*": deny
+    "git clean*": deny
+    "git checkout*": deny
+    "git restore*": deny
+    "git stash*": deny
+    "rm -rf*": deny
+    "rm -fr*": deny
 ---
 Handle run operations exactly as AGENTS.md "Runs" and "Failures" describe. Do not change source code.
 For monitoring requests, report per run:

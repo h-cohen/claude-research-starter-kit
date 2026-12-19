@@ -53,6 +53,13 @@ Do not copy the template with `cp template/* repo/`. The `*` skips hidden dirs, 
 
 Worker models are in `.opencode/agent/*.md` (`model:` line; list options with `opencode models`). Keep the reviewer on a different model family from the implementer.
 
+## Models, cost and permissions
+- **Cost:** workers use paid `opencode-go` models. Every delegation prints its token count and cost in the footer. A typical brief costs fractions of a cent to a few cents; `--check live` pings every agent once (a few cents). `--check` without `live` is free.
+- **Escalation:** if the cheap default fails twice on a task, Claude asks before rerunning with `-m opencode-go/deepseek-v4-pro` (`implement`/`ops`) or `-m opencode-go/minimax-m4` (`review`).
+- **Follow-ups:** `-s <session>` reuses the model that started the session (recorded in `experiments/.agent_logs/sessions.tsv`), so the footer always shows the model that actually ran.
+- **Permissions are guardrails, not a sandbox.** `edit` rules restrict the edit tool; `bash` rules block destructive git commands and `rm -rf`. A shell command can still write any file, so check `git status` after important delegations.
+- **Git identity:** commits use the repo's `git config user.name` / `user.email`. Onboarding checks them; set them repo-locally if needed.
+
 ## Flow
 decide -> spec -> `implement` (tests + smoke) -> `review` -> `ops` run -> interpret -> update `EXPERIMENTS.md` / `RESEARCH.md` / `STATE.md`.
 Start a new Claude session for each distinct task; resume from `STATE.md`, not chat history.

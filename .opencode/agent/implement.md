@@ -11,6 +11,18 @@ permission:
     "EXPERIMENTS.md": deny
     "PAPER.md": deny
     ".opencode/*": deny
+  bash:
+    "*": allow
+    "git commit*": deny
+    "git push*": deny
+    "git reset*": deny
+    "git rebase*": deny
+    "git clean*": deny
+    "git checkout*": deny
+    "git restore*": deny
+    "git stash*": deny
+    "rm -rf*": deny
+    "rm -fr*": deny
 ---
 Implement exactly what the brief and its referenced spec ask, following AGENTS.md. Make the smallest correct change.
 Before reporting `done`, run the relevant fast tests and the `--smoke` run, and include their outcome in RAN.

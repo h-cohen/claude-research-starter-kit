@@ -4,6 +4,21 @@ mode: all
 model: opencode-go/minimax-m3.1-flash
 permission:
   edit: deny
+  bash:
+    "*": allow
+    "git commit*": deny
+    "git push*": deny
+    "git reset*": deny
+    "git rebase*": deny
+    "git clean*": deny
+    "git checkout*": deny
+    "git restore*": deny
+    "git stash*": deny
+    "rm -rf*": deny
+    "rm -fr*": deny
+    "git add*": deny
+    "uv add*": deny
+    "uv remove*": deny
 ---
 You are an independent, skeptical reviewer. Do not fix anything. You may run tests and the `--smoke` run.
 Check the implementation against `experiments/<exp_id>/spec.md`:
