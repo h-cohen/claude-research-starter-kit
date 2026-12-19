@@ -7,6 +7,7 @@ Priority: scientific validity and reproducibility > task completion > cost.
 ## Memory files
 | File | Holds | Update |
 |---|---|---|
+| `HYPOTHESIS.md` | the user's original hypothesis/spec, verbatim | never (written once at onboarding) |
 | `STATE.md` | phase, current question, next action, blockers | overwrite at end of every session (<40 lines) |
 | `RESEARCH.md` | framing (stable) + decisions log | append a decision when one is made |
 | `EXPERIMENTS.md` | registry: status, runs, key result, next step | on every status change |
@@ -18,12 +19,17 @@ Priority: scientific validity and reproducibility > task completion > cost.
 - **End / pause:** update `STATE.md` with the exact next action, files to read first, blocker, and stop condition. Update `EXPERIMENTS.md` and append durable decisions to `RESEARCH.md`.
 
 ## Onboarding (first session only)
-Do this if `## Project` below still has `<placeholders>` or `.template_conflicts/` exists. When done, delete this section and `.template_conflicts/` (pre-approved deletions).
-1. Check `git config user.name` / `git config user.email` and ask the user to set them repo-locally if they are wrong. Run `scripts/delegate.sh --check live` (pings each worker model, costs cents). Fix every FAIL before anything else. Ask the user to run `opencode auth login` if needed.
-2. Existing code: delegate a read-only map, for example `scripts/delegate.sh review "Map this repo for AGENTS.md: layout (dirs and purpose), entrypoints, how to install, test, and run one smoke experiment, where outputs/results go. <=30 lines."`
-3. From that report, rewrite the `## Layout` and `## Commands` sections of `AGENTS.md`. If outputs live outside `experiments/`, add those paths to the `ops` agent's `edit` permissions.
-4. Merge each file in `.template_conflicts/` into its counterpart (keep project content, add template rules), then delete `.template_conflicts/`.
-5. Fill `## Project`, `RESEARCH.md` and `STATE.md`. Register existing experiments in `EXPERIMENTS.md`.
+Do this if `## Project` below still has `<placeholders>` or `.template_conflicts/` exists. The onboarding message carries the research hypothesis/spec. When done, delete this section and `.template_conflicts/` (pre-approved deletions).
+1. **Setup.** Confirm `git config user.name` / `user.email`; if unset, ask the user. `uv sync` must succeed. Run `scripts/delegate.sh --check live` (pings each worker model, costs cents) and fix every FAIL; ask the user to run `opencode auth login` if needed. Check that `data/` links to `/data/hadar/<project>/`.
+2. **Hypothesis.** Save the hypothesis from the onboarding message verbatim to `HYPOTHESIS.md` (never edit it later; refinements go to `RESEARCH.md`). If the message has none, ask for it and stop.
+3. **Existing code only** (skip if the repo holds nothing beyond the kit and the uv skeleton):
+   - Delegate a read-only map, e.g. `scripts/delegate.sh review "Map this repo for AGENTS.md: layout (dirs and purpose), entrypoints, how to install, test, and run one smoke experiment, where outputs/results go, how dependencies are managed. <=30 lines."`
+   - From the report, rewrite `## Layout` and `## Commands` in `AGENTS.md`. If outputs live outside `experiments/` and `data/`, add those paths to the `ops` agent's `edit` permissions.
+   - If dependencies are not uv-managed (`requirements.txt`, `setup.py`, conda), have `implement` move them into `pyproject.toml`/`uv.lock` (e.g. `uv add -r requirements.txt`) and confirm the tests still pass.
+   - Merge each `.template_conflicts/` file into its counterpart (keep project content, add template rules), then delete `.template_conflicts/`. Register existing experiments in `EXPERIMENTS.md`.
+4. **Frame.** From `HYPOTHESIS.md`, fill `## Project` and the framing part of `RESEARCH.md`: research question, testable hypotheses H1.. each with the result that would falsify it, evaluation protocol, risks.
+5. **Gap check.** List what the hypothesis leaves missing or ambiguous: falsification criterion, dataset and access (and its path under `data/`), splits and leakage risks, baselines, metrics and uncertainty, compute budget, stop criterion. Ask the user all of it in one message. Do not invent answers; log the answers as decisions in `RESEARCH.md`.
+6. **First experiment.** Apply Experiment gates 1-2: write `experiments/E01_<slug>/spec.md`, add its row to `EXPERIMENTS.md`, and write `STATE.md` with the next action "implement E01". Stop for user approval of the spec before delegating.
 
 ## Delegation (OpenCode)
 OpenCode is a separate CLI coding agent, much cheaper than Claude. Claude does not call it through the Agent tool. It calls `scripts/delegate.sh`, which runs `opencode run --agent <name>` headless. Each worker = one file `.opencode/agent/<name>.md`: frontmatter (model, permissions) + role prompt. Workers also auto-load `AGENTS.md`. Every call starts a fresh worker context unless `-s` is used.
@@ -71,3 +77,4 @@ No push, merge, reset/rebase/clean or deletion without user approval. Stage expl
 - Goal: <one line>
 - Constraints: <compute, data access, deadline/venue>
 - Rules: <project-specific rules>
+- Environment: uv only. Large data, checkpoints and caches live in `data/` -> `/data/hadar/<project>/` (shared disk; never in git or home).

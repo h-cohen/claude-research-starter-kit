@@ -6,6 +6,8 @@ permission:
   edit:
     "*": deny
     "experiments/*": allow
+    "data/*": allow
+    "/data/hadar/*": allow
   bash:
     "*": allow
     "git commit*": deny

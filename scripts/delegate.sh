@@ -29,6 +29,8 @@ if [ "${1:-}" = "--check" ]; then
   bad() { echo "FAIL  $*"; fail=1; }
   ok "opencode $("$OC" --version 2>/dev/null) at $OC"
   [ -f AGENTS.md ] && ok "AGENTS.md present (worker rules)" || bad "AGENTS.md missing at repo root"
+  command -v uv >/dev/null && ok "uv $(uv --version 2>/dev/null | cut -d' ' -f2)" || bad "uv not found"
+  [ -f pyproject.toml ] && ok "pyproject.toml present" || echo "WARN  no pyproject.toml (fine for the kit itself; adopted repos get one from adopt.sh)"
   [ -n "$(agents)" ] || bad "no agents in .opencode/agent/ (hidden dir: copy it with 'cp -r template/. repo/')"
   loaded=$("$OC" debug agents 2>/dev/null | python3 -c 'import json,sys; print(" ".join(a["id"] for a in json.load(sys.stdin)))' 2>/dev/null)
   models=$("$OC" models 2>/dev/null)

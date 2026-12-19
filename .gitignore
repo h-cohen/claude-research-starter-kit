@@ -224,7 +224,7 @@ __marimo__/
 
 # Research template
 .env
-data/
+/data
 experiments/*/runs/
 experiments/.agent_logs/
 wandb/

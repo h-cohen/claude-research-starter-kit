@@ -18,7 +18,7 @@ experiments/<exp_id>/        spec.md, run.py (entrypoint), configs/
 experiments/<exp_id>/runs/<run_id>/   config.yaml, log.txt, pid, outputs (gitignored)
 experiments/results.jsonl    run ledger, one JSON line per run
 tests/                       fast tests for critical logic
-data/                        datasets (gitignored)
+data/ -> /data/hadar/<project>/   large storage: datasets, checkpoints, caches (symlink, gitignored)
 ```
 
 ## Commands
@@ -36,8 +36,15 @@ data/                        datasets (gitignored)
 - Tests only for critical logic (metrics, splits, losses, data transforms). Keep them fast.
 
 ## Environment (uv)
+- The project is always uv-managed: dependencies live only in `pyproject.toml` / `uv.lock`.
 - `uv add <pkg>` / `uv add --dev <pkg>`; `uv sync` (`uv sync --frozen` when unattended); run everything as `uv run <cmd>`.
 - Never bare `python`/`pip`/`pytest`, conda or `requirements.txt`.
+
+## Storage
+- Large files (datasets, checkpoints, downloaded models, anything over ~100 MB) go under `data/` (= `/data/hadar/<project>/`), never in the repo tree, git or `$HOME`. Reference them by path in config.
+- Run checkpoints: `data/runs/<run_id>/`. The run dir under `experiments/` keeps only config, log, metrics and small outputs.
+- Hugging Face cache: `HF_HOME=/data/hadar/hf_cache`.
+- `/data` is shared and nearly full: check `df -h /data` before downloads or writes over ~10 GB, and report sizes in RESULT.
 
 ## Runs
 - `run_id` = `<exp_id>_<YYYYMMDD-HHMM>_<tag>`.
